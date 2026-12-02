@@ -904,9 +904,13 @@ function ShowreelGallery({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isSeeking, setIsSeeking] = useState(false);
+  const [resolvedVideoSrc, setResolvedVideoSrc] = useState("");
+  const [isVideoLoading, setIsVideoLoading] = useState(true);
+  const [loadProgress, setLoadProgress] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
   const seekBarRef = useRef<HTMLDivElement>(null);
   const isSeekingRef = useRef(false);
+  const objectUrlRef = useRef<string | null>(null);
   const activeVideo = videos[activeIndex];
   const playlistItems = useMemo(
     () =>
@@ -921,8 +925,92 @@ function ShowreelGallery({
   );
 
   useEffect(() => {
+    const controller = new AbortController();
+    let disposed = false;
+
+    setResolvedVideoSrc("");
+    setIsVideoLoading(true);
+    setLoadProgress(0);
+    setCurrentTime(0);
+    setDuration(0);
+
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+
+    const loadFullVideo = async () => {
+      try {
+        const response = await fetch(activeVideo.src, {
+          cache: "force-cache",
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          throw new Error(`Video request failed: ${response.status}`);
+        }
+
+        const contentLength = Number(response.headers.get("content-length")) || 0;
+        let blob: Blob;
+
+        if (response.body) {
+          const reader = response.body.getReader();
+          const chunks: BlobPart[] = [];
+          let received = 0;
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (!value) continue;
+
+            chunks.push(value);
+            received += value.byteLength;
+            if (contentLength > 0 && !disposed) {
+              setLoadProgress(
+                Math.min(99, Math.round((received / contentLength) * 100)),
+              );
+            }
+          }
+
+          blob = new Blob(chunks, {
+            type: response.headers.get("content-type") ?? "video/mp4",
+          });
+        } else {
+          blob = await response.blob();
+        }
+
+        const objectUrl = URL.createObjectURL(blob);
+        if (disposed) {
+          URL.revokeObjectURL(objectUrl);
+          return;
+        }
+
+        objectUrlRef.current = objectUrl;
+        setResolvedVideoSrc(objectUrl);
+        setLoadProgress(100);
+        setIsVideoLoading(false);
+      } catch (error) {
+        if (disposed || controller.signal.aborted) return;
+
+        setResolvedVideoSrc(activeVideo.src);
+        setIsVideoLoading(false);
+      }
+    };
+
+    void loadFullVideo();
+
+    return () => {
+      disposed = true;
+      controller.abort();
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
+    };
+  }, [activeVideo.src]);
+
+  useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || !resolvedVideoSrc) return;
 
     video.muted = !audioEnabled;
     const startPlayback = () => {
@@ -940,7 +1028,7 @@ function ShowreelGallery({
       video.addEventListener("loadeddata", startPlayback, { once: true });
       return () => video.removeEventListener("loadeddata", startPlayback);
     }
-  }, [activeIndex, audioEnabled]);
+  }, [activeIndex, audioEnabled, resolvedVideoSrc]);
 
   const seekVideo = (value: number, shouldPlay = true) => {
     const video = videoRef.current;
@@ -999,12 +1087,12 @@ function ShowreelGallery({
       />
 
       <div className="order-1 md:order-2" data-media-reveal>
-        <div className="overflow-hidden rounded-[28px] border border-white/10 bg-black sm:rounded-[38px]">
+        <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-black sm:rounded-[38px]">
           <video
             key={activeVideo.src}
             ref={videoRef}
             id="showreel-player"
-            src={activeVideo.src}
+            src={resolvedVideoSrc || undefined}
             poster={activeVideo.poster}
             controls
             muted={!audioEnabled}
@@ -1038,6 +1126,23 @@ function ShowreelGallery({
             aria-label={`${activeVideo.name}成片节选`}
             className="aspect-video h-full w-full bg-black object-contain"
           />
+          {isVideoLoading ? (
+            <div className="absolute inset-0 z-10 grid place-items-center overflow-hidden bg-black">
+              <img
+                src={activeVideo.poster}
+                alt=""
+                className="absolute inset-0 h-full w-full object-contain opacity-35"
+              />
+              <div className="relative flex flex-col items-center gap-2 rounded-2xl bg-black/65 px-5 py-3 text-center backdrop-blur-sm">
+                <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/25 border-t-white" />
+                <span className="text-[0.68rem] font-medium tracking-[0.08em] text-[#D7E2EA]/80">
+                  {loadProgress > 0
+                    ? `正在加载完整视频 ${loadProgress}%`
+                    : "正在加载完整视频"}
+                </span>
+              </div>
+            </div>
+          ) : null}
         </div>
         <div className="mt-3 flex items-center gap-3 px-1">
           <span className="w-10 text-[0.62rem] tabular-nums text-[#D7E2EA]/55">
