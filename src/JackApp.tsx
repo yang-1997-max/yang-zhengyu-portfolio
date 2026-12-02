@@ -925,7 +925,6 @@ function ShowreelGallery({
   );
 
   useEffect(() => {
-    const controller = new AbortController();
     let disposed = false;
 
     setResolvedVideoSrc("");
@@ -939,68 +938,48 @@ function ShowreelGallery({
       objectUrlRef.current = null;
     }
 
-    const loadFullVideo = async () => {
-      try {
-        const response = await fetch(activeVideo.src, {
-          cache: "force-cache",
-          signal: controller.signal,
-        });
-        if (!response.ok) {
-          throw new Error(`Video request failed: ${response.status}`);
-        }
+    const request = new XMLHttpRequest();
+    request.open("GET", activeVideo.src, true);
+    request.responseType = "blob";
 
-        const contentLength = Number(response.headers.get("content-length")) || 0;
-        let blob: Blob;
-
-        if (response.body) {
-          const reader = response.body.getReader();
-          const chunks: BlobPart[] = [];
-          let received = 0;
-
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            if (!value) continue;
-
-            chunks.push(value);
-            received += value.byteLength;
-            if (contentLength > 0 && !disposed) {
-              setLoadProgress(
-                Math.min(99, Math.round((received / contentLength) * 100)),
-              );
-            }
-          }
-
-          blob = new Blob(chunks, {
-            type: response.headers.get("content-type") ?? "video/mp4",
-          });
-        } else {
-          blob = await response.blob();
-        }
-
-        const objectUrl = URL.createObjectURL(blob);
-        if (disposed) {
-          URL.revokeObjectURL(objectUrl);
-          return;
-        }
-
-        objectUrlRef.current = objectUrl;
-        setResolvedVideoSrc(objectUrl);
-        setLoadProgress(100);
-        setIsVideoLoading(false);
-      } catch (error) {
-        if (disposed || controller.signal.aborted) return;
-
-        setResolvedVideoSrc(activeVideo.src);
-        setIsVideoLoading(false);
-      }
+    request.onprogress = (event) => {
+      if (disposed || !event.lengthComputable || event.total <= 0) return;
+      setLoadProgress(
+        Math.min(99, Math.round((event.loaded / event.total) * 100)),
+      );
     };
 
-    void loadFullVideo();
+    request.onload = () => {
+      if (disposed) return;
+      if (request.status < 200 || request.status >= 300) {
+        setResolvedVideoSrc(activeVideo.src);
+        setIsVideoLoading(false);
+        return;
+      }
+
+      const blob =
+        request.response instanceof Blob
+          ? request.response
+          : new Blob([request.response], { type: "video/mp4" });
+      const objectUrl = URL.createObjectURL(blob);
+      objectUrlRef.current = objectUrl;
+      setResolvedVideoSrc(objectUrl);
+      setLoadProgress(100);
+      setIsVideoLoading(false);
+    };
+
+    request.onerror = () => {
+      if (disposed) return;
+      setResolvedVideoSrc(activeVideo.src);
+      setIsVideoLoading(false);
+    };
+
+    request.onabort = () => undefined;
+    request.send();
 
     return () => {
       disposed = true;
-      controller.abort();
+      request.abort();
       if (objectUrlRef.current) {
         URL.revokeObjectURL(objectUrlRef.current);
         objectUrlRef.current = null;
