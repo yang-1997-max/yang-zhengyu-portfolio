@@ -904,13 +904,10 @@ function ShowreelGallery({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isSeeking, setIsSeeking] = useState(false);
-  const [resolvedVideoSrc, setResolvedVideoSrc] = useState("");
   const [isVideoLoading, setIsVideoLoading] = useState(true);
-  const [loadProgress, setLoadProgress] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
   const seekBarRef = useRef<HTMLDivElement>(null);
   const isSeekingRef = useRef(false);
-  const objectUrlRef = useRef<string | null>(null);
   const activeVideo = videos[activeIndex];
   const playlistItems = useMemo(
     () =>
@@ -925,71 +922,8 @@ function ShowreelGallery({
   );
 
   useEffect(() => {
-    let disposed = false;
-
-    setResolvedVideoSrc("");
-    setIsVideoLoading(true);
-    setLoadProgress(0);
-    setCurrentTime(0);
-    setDuration(0);
-
-    if (objectUrlRef.current) {
-      URL.revokeObjectURL(objectUrlRef.current);
-      objectUrlRef.current = null;
-    }
-
-    const request = new XMLHttpRequest();
-    request.open("GET", activeVideo.src, true);
-    request.responseType = "blob";
-
-    request.onprogress = (event) => {
-      if (disposed || !event.lengthComputable || event.total <= 0) return;
-      setLoadProgress(
-        Math.min(99, Math.round((event.loaded / event.total) * 100)),
-      );
-    };
-
-    request.onload = () => {
-      if (disposed) return;
-      if (request.status < 200 || request.status >= 300) {
-        setResolvedVideoSrc(activeVideo.src);
-        setIsVideoLoading(false);
-        return;
-      }
-
-      const blob =
-        request.response instanceof Blob
-          ? request.response
-          : new Blob([request.response], { type: "video/mp4" });
-      const objectUrl = URL.createObjectURL(blob);
-      objectUrlRef.current = objectUrl;
-      setResolvedVideoSrc(objectUrl);
-      setLoadProgress(100);
-      setIsVideoLoading(false);
-    };
-
-    request.onerror = () => {
-      if (disposed) return;
-      setResolvedVideoSrc(activeVideo.src);
-      setIsVideoLoading(false);
-    };
-
-    request.onabort = () => undefined;
-    request.send();
-
-    return () => {
-      disposed = true;
-      request.abort();
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current);
-        objectUrlRef.current = null;
-      }
-    };
-  }, [activeVideo.src]);
-
-  useEffect(() => {
     const video = videoRef.current;
-    if (!video || !resolvedVideoSrc) return;
+    if (!video) return;
 
     video.muted = !audioEnabled;
     const startPlayback = () => {
@@ -1007,7 +941,7 @@ function ShowreelGallery({
       video.addEventListener("loadeddata", startPlayback, { once: true });
       return () => video.removeEventListener("loadeddata", startPlayback);
     }
-  }, [activeIndex, audioEnabled, resolvedVideoSrc]);
+  }, [activeIndex, audioEnabled]);
 
   const seekVideo = (value: number, shouldPlay = true) => {
     const video = videoRef.current;
@@ -1059,6 +993,7 @@ function ShowreelGallery({
           setActiveIndex(index);
           setCurrentTime(0);
           setDuration(0);
+          setIsVideoLoading(true);
         }}
         animation="pop"
         theme="dark"
@@ -1071,7 +1006,7 @@ function ShowreelGallery({
             key={activeVideo.src}
             ref={videoRef}
             id="showreel-player"
-            src={resolvedVideoSrc || undefined}
+            src={activeVideo.src}
             poster={activeVideo.poster}
             controls
             muted={!audioEnabled}
@@ -1101,6 +1036,10 @@ function ShowreelGallery({
             }}
             onLoadedData={() => {
               setCurrentTime(videoRef.current?.currentTime ?? 0);
+              setIsVideoLoading(false);
+            }}
+            onCanPlay={() => {
+              setIsVideoLoading(false);
             }}
             aria-label={`${activeVideo.name}成片节选`}
             className="aspect-video h-full w-full bg-black object-contain"
@@ -1115,9 +1054,7 @@ function ShowreelGallery({
               <div className="relative flex flex-col items-center gap-2 rounded-2xl bg-black/65 px-5 py-3 text-center backdrop-blur-sm">
                 <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/25 border-t-white" />
                 <span className="text-[0.68rem] font-medium tracking-[0.08em] text-[#D7E2EA]/80">
-                  {loadProgress > 0
-                    ? `正在加载完整视频 ${loadProgress}%`
-                    : "正在加载完整视频"}
+                  正在加载视频
                 </span>
               </div>
             </div>
