@@ -202,67 +202,67 @@ const projects: Project[] = [
       {
         name: "航拍截选",
         duration: "00:06",
-        src: "/assets/showreel/aerial-selection-v2.mp4",
+        src: "/media/aerial-selection-v2.mp4",
         poster: "/assets/showreel/aerial-selection-v2-poster.webp",
       },
       {
         name: "昌都",
         duration: "05:17",
-        src: "/assets/showreel/01.mp4",
+        src: "/media/01.mp4",
         poster: "/assets/showreel/01-poster.webp",
       },
       {
         name: "飞跃张江",
         duration: "03:10",
-        src: "/assets/showreel/02.mp4",
+        src: "/media/02.mp4",
         poster: "/assets/showreel/02-poster.webp",
       },
       {
         name: "鹤壁",
         duration: "06:20",
-        src: "/assets/showreel/03.mp4",
+        src: "/media/03.mp4",
         poster: "/assets/showreel/03-poster.webp",
       },
       {
         name: "城垣变迁",
         duration: "03:36",
-        src: "/assets/showreel/04.mp4",
+        src: "/media/04.mp4",
         poster: "/assets/showreel/04-poster.webp",
       },
       {
         name: "凯成",
         duration: "03:26",
-        src: "/assets/showreel/05.mp4",
+        src: "/media/05.mp4",
         poster: "/assets/showreel/05-poster.webp",
       },
       {
         name: "沁阳",
         duration: "04:40",
-        src: "/assets/showreel/07.mp4",
+        src: "/media/07.mp4",
         poster: "/assets/showreel/07-poster.webp",
       },
       {
         name: "万安",
         duration: "05:04",
-        src: "/assets/showreel/08.mp4",
+        src: "/media/08.mp4",
         poster: "/assets/showreel/08-poster.webp",
       },
       {
         name: "总规",
         duration: "06:22",
-        src: "/assets/showreel/09.mp4",
+        src: "/media/09.mp4",
         poster: "/assets/showreel/09-poster.webp",
       },
       {
         name: "AI 人物",
         duration: "00:07",
-        src: "/assets/showreel/10.mp4",
+        src: "/media/10.mp4",
         poster: "/assets/showreel/10-poster.webp",
       },
       {
         name: "回收宝 · 群星",
         duration: "00:23",
-        src: "/assets/showreel/11.mp4",
+        src: "/media/11.mp4",
         poster: "/assets/showreel/11-poster.webp",
       },
     ],
@@ -1013,7 +1013,7 @@ function ShowreelGallery({
             autoPlay
             loop
             playsInline
-            preload="auto"
+            preload="metadata"
             onVolumeChange={(event) => {
               const enabled = !event.currentTarget.muted;
               setAudioEnabled((current) =>
