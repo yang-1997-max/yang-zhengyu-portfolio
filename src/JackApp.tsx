@@ -903,7 +903,10 @@ function ShowreelGallery({
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [isSeeking, setIsSeeking] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const seekBarRef = useRef<HTMLDivElement>(null);
+  const isSeekingRef = useRef(false);
   const activeVideo = videos[activeIndex];
   const playlistItems = useMemo(
     () =>
@@ -939,14 +942,35 @@ function ShowreelGallery({
     }
   }, [activeIndex, audioEnabled]);
 
-  const seekVideo = (value: number) => {
+  const seekVideo = (value: number, shouldPlay = true) => {
     const video = videoRef.current;
     if (!video || !Number.isFinite(video.duration)) return;
 
     const nextTime = Math.min(Math.max(value, 0), video.duration);
     video.currentTime = nextTime;
     setCurrentTime(nextTime);
-    if (video.paused) {
+    if (shouldPlay && video.paused) {
+      void video.play().catch(() => undefined);
+    }
+  };
+
+  const seekFromPointer = (clientX: number) => {
+    const seekBar = seekBarRef.current;
+    if (!seekBar || !duration) return;
+
+    const bounds = seekBar.getBoundingClientRect();
+    const progress = Math.min(
+      Math.max((clientX - bounds.left) / Math.max(bounds.width, 1), 0),
+      1,
+    );
+    seekVideo(progress * duration, false);
+  };
+
+  const endSeeking = () => {
+    isSeekingRef.current = false;
+    setIsSeeking(false);
+    const video = videoRef.current;
+    if (video?.paused) {
       void video.play().catch(() => undefined);
     }
   };
@@ -1004,7 +1028,9 @@ function ShowreelGallery({
               }
             }}
             onTimeUpdate={(event) => {
-              setCurrentTime(event.currentTarget.currentTime);
+              if (!isSeekingRef.current) {
+                setCurrentTime(event.currentTarget.currentTime);
+              }
             }}
             onLoadedData={() => {
               setCurrentTime(videoRef.current?.currentTime ?? 0);
@@ -1017,15 +1043,18 @@ function ShowreelGallery({
           <span className="w-10 text-[0.62rem] tabular-nums text-[#D7E2EA]/55">
             {formatVideoTime(currentTime)}
           </span>
-          <input
-            type="range"
-            min={0}
-            max={duration || 0}
-            step={0.05}
-            value={Math.min(currentTime, duration || 0)}
-            disabled={!duration}
-            onChange={(event) => seekVideo(Number(event.currentTarget.value))}
-            className="showreel-seek"
+          <div
+            ref={seekBarRef}
+            role="slider"
+            tabIndex={duration ? 0 : -1}
+            aria-label="视频播放进度，点击或拖动可跳转播放"
+            aria-valuemin={0}
+            aria-valuemax={duration || 0}
+            aria-valuenow={Math.min(currentTime, duration || 0)}
+            aria-valuetext={`${formatVideoTime(currentTime)} / ${formatVideoTime(duration)}`}
+            className={`showreel-seek${isSeeking ? " showreel-seek--active" : ""}${
+              duration ? "" : " showreel-seek--disabled"
+            }`}
             style={
               {
                 "--seek-progress": `${
@@ -1033,8 +1062,47 @@ function ShowreelGallery({
                 }%`,
               } as CSSProperties
             }
-            aria-label="视频播放进度，点击或拖动可跳转播放"
-          />
+            onPointerDown={(event) => {
+              if (!duration) return;
+              isSeekingRef.current = true;
+              setIsSeeking(true);
+              event.currentTarget.setPointerCapture(event.pointerId);
+              seekFromPointer(event.clientX);
+            }}
+            onPointerMove={(event) => {
+              if (isSeekingRef.current) {
+                seekFromPointer(event.clientX);
+              }
+            }}
+            onPointerUp={(event) => {
+              if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                event.currentTarget.releasePointerCapture(event.pointerId);
+              }
+              endSeeking();
+            }}
+            onPointerCancel={endSeeking}
+            onKeyDown={(event) => {
+              if (!duration) return;
+              const step = event.shiftKey ? 10 : 1;
+              if (event.key === "ArrowRight") {
+                event.preventDefault();
+                seekVideo(currentTime + step);
+              } else if (event.key === "ArrowLeft") {
+                event.preventDefault();
+                seekVideo(currentTime - step);
+              } else if (event.key === "Home") {
+                event.preventDefault();
+                seekVideo(0);
+              } else if (event.key === "End") {
+                event.preventDefault();
+                seekVideo(duration);
+              }
+            }}
+          >
+            <span className="showreel-seek__track">
+              <span className="showreel-seek__thumb" />
+            </span>
+          </div>
           <span className="w-10 text-right text-[0.62rem] tabular-nums text-[#D7E2EA]/55">
             {formatVideoTime(duration)}
           </span>

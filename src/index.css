@@ -354,14 +354,23 @@ img {
 }
 
 .showreel-seek {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 24px;
+  flex: 1;
+  align-items: center;
+  outline: none;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.showreel-seek__track {
+  position: relative;
   width: 100%;
   height: 6px;
-  flex: 1;
-  appearance: none;
-  -webkit-appearance: none;
-  border: 0;
   border-radius: 999px;
-  outline: none;
   background: linear-gradient(
     to right,
     #d7e2ea 0%,
@@ -369,56 +378,36 @@ img {
     rgba(215, 226, 234, 0.18) var(--seek-progress),
     rgba(215, 226, 234, 0.18) 100%
   );
-  cursor: pointer;
-  touch-action: manipulation;
 }
 
-.showreel-seek::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 999px;
-  background: transparent;
-}
-
-.showreel-seek::-webkit-slider-thumb {
+.showreel-seek__thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--seek-progress);
   width: 16px;
   height: 16px;
-  margin-top: -5px;
-  appearance: none;
-  -webkit-appearance: none;
-  border: 2px solid #0c0c0c;
   border-radius: 50%;
+  border: 2px solid #0c0c0c;
   background: #d7e2ea;
   box-shadow: 0 0 0 2px rgba(215, 226, 234, 0.38);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: scale 140ms ease;
 }
 
-.showreel-seek::-moz-range-track {
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(215, 226, 234, 0.18);
-}
-
-.showreel-seek::-moz-range-progress {
-  height: 6px;
-  border-radius: 999px;
-  background: #d7e2ea;
-}
-
-.showreel-seek::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border: 2px solid #0c0c0c;
-  border-radius: 50%;
-  background: #d7e2ea;
-  box-shadow: 0 0 0 2px rgba(215, 226, 234, 0.38);
+.showreel-seek--active .showreel-seek__thumb {
+  scale: 1.16;
 }
 
 .showreel-seek:focus-visible {
+  border-radius: 999px;
   box-shadow: 0 0 0 3px rgba(215, 226, 234, 0.22);
 }
 
-.showreel-seek:disabled {
+.showreel-seek--disabled {
   cursor: wait;
   opacity: 0.45;
+  pointer-events: none;
 }
 
 .animated-list-scroll {
