@@ -219,7 +219,7 @@ const projects: Project[] = [
       },
       {
         name: "鹤壁",
-        duration: "00:12",
+        duration: "06:20",
         src: "/assets/showreel/03.mp4",
         poster: "/assets/showreel/03-poster.webp",
       },
