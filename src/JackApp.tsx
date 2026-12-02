@@ -901,6 +901,8 @@ function ShowreelGallery({
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [audioEnabled, setAudioEnabled] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
   const activeVideo = videos[activeIndex];
   const playlistItems = useMemo(
@@ -937,12 +939,36 @@ function ShowreelGallery({
     }
   }, [activeIndex, audioEnabled]);
 
+  const seekVideo = (value: number) => {
+    const video = videoRef.current;
+    if (!video || !Number.isFinite(video.duration)) return;
+
+    const nextTime = Math.min(Math.max(value, 0), video.duration);
+    video.currentTime = nextTime;
+    setCurrentTime(nextTime);
+    if (video.paused) {
+      void video.play().catch(() => undefined);
+    }
+  };
+
+  const formatVideoTime = (value: number) => {
+    if (!Number.isFinite(value) || value < 0) return "00:00";
+    const totalSeconds = Math.floor(value);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  };
+
   return (
     <div className="stagger-item grid gap-3 sm:gap-4 md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[250px_minmax(0,1fr)]">
       <AnimatedList
         items={playlistItems}
         selectedIndex={activeIndex}
-        onItemSelect={(_item, index) => setActiveIndex(index)}
+        onItemSelect={(_item, index) => {
+          setActiveIndex(index);
+          setCurrentTime(0);
+          setDuration(0);
+        }}
         animation="pop"
         theme="dark"
         className="order-2 md:order-1 md:max-h-[416px]"
@@ -968,12 +994,53 @@ function ShowreelGallery({
                 current === enabled ? current : enabled,
               );
             }}
+            onLoadedMetadata={(event) => {
+              setDuration(event.currentTarget.duration);
+              setCurrentTime(event.currentTarget.currentTime);
+            }}
+            onDurationChange={(event) => {
+              if (Number.isFinite(event.currentTarget.duration)) {
+                setDuration(event.currentTarget.duration);
+              }
+            }}
+            onTimeUpdate={(event) => {
+              setCurrentTime(event.currentTarget.currentTime);
+            }}
+            onLoadedData={() => {
+              setCurrentTime(videoRef.current?.currentTime ?? 0);
+            }}
             aria-label={`${activeVideo.name}成片节选`}
             className="aspect-video h-full w-full bg-black object-contain"
           />
         </div>
+        <div className="mt-3 flex items-center gap-3 px-1">
+          <span className="w-10 text-[0.62rem] tabular-nums text-[#D7E2EA]/55">
+            {formatVideoTime(currentTime)}
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={duration || 0}
+            step={0.05}
+            value={Math.min(currentTime, duration || 0)}
+            disabled={!duration}
+            onChange={(event) => seekVideo(Number(event.currentTarget.value))}
+            className="showreel-seek"
+            style={
+              {
+                "--seek-progress": `${
+                  duration ? (currentTime / duration) * 100 : 0
+                }%`,
+              } as CSSProperties
+            }
+            aria-label="视频播放进度，点击或拖动可跳转播放"
+          />
+          <span className="w-10 text-right text-[0.62rem] tabular-nums text-[#D7E2EA]/55">
+            {formatVideoTime(duration)}
+          </span>
+        </div>
         <p className="mt-2 text-center text-[0.68rem] font-light tracking-[0.08em] text-[#D7E2EA]/55 sm:text-[0.74rem]">
-          滑动选择作品，点击即可播放
+          点击进度条跳转播放
         </p>
       </div>
     </div>
