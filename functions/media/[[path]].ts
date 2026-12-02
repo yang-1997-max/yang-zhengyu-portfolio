@@ -9,6 +9,20 @@ type FunctionContext = {
   };
 };
 
+const videoSizes: Record<string, number> = {
+  "01.mp4": 22_876_806,
+  "02.mp4": 22_328_751,
+  "03.mp4": 22_663_437,
+  "04.mp4": 22_633_955,
+  "05.mp4": 22_768_211,
+  "07.mp4": 22_733_169,
+  "08.mp4": 22_552_575,
+  "09.mp4": 23_331_153,
+  "10.mp4": 2_005_274,
+  "11.mp4": 4_934_302,
+  "aerial-selection-v2.mp4": 2_240_454,
+};
+
 const mediaHeaders = (source: Headers) => {
   const headers = new Headers(source);
   headers.set("Accept-Ranges", "bytes");
@@ -109,10 +123,10 @@ export async function onRequest({ request, env }: FunctionContext) {
     });
   }
 
-  const size = Number(upstream.headers.get("Content-Length"));
-  const selectedRange = range && Number.isFinite(size)
-    ? parseRange(range, size)
-    : null;
+  const size =
+    Number(upstream.headers.get("Content-Length")) || videoSizes[filename];
+  const selectedRange =
+    range && Number.isFinite(size) ? parseRange(range, size) : null;
 
   if (selectedRange) {
     const { start, end } = selectedRange;
