@@ -200,18 +200,6 @@ const projects: Project[] = [
     ],
     videos: [
       {
-        name: "航拍截选",
-        duration: "00:06",
-        src: "/media/aerial-selection-v2.mp4",
-        poster: "/assets/showreel/aerial-selection-v2-poster.webp",
-      },
-      {
-        name: "昌都",
-        duration: "05:17",
-        src: "/media/01.mp4",
-        poster: "/assets/showreel/01-poster.webp",
-      },
-      {
         name: "飞跃张江",
         duration: "03:10",
         src: "/media/02.mp4",
@@ -224,10 +212,22 @@ const projects: Project[] = [
         poster: "/assets/showreel/03-poster.webp",
       },
       {
-        name: "城垣变迁",
-        duration: "03:36",
-        src: "/media/04.mp4",
-        poster: "/assets/showreel/04-poster.webp",
+        name: "总规",
+        duration: "06:22",
+        src: "/media/09.mp4",
+        poster: "/assets/showreel/09-poster.webp",
+      },
+      {
+        name: "昌都",
+        duration: "05:17",
+        src: "/media/01.mp4",
+        poster: "/assets/showreel/01-poster.webp",
+      },
+      {
+        name: "万安",
+        duration: "05:04",
+        src: "/media/08.mp4",
+        poster: "/assets/showreel/08-poster.webp",
       },
       {
         name: "凯成",
@@ -242,16 +242,16 @@ const projects: Project[] = [
         poster: "/assets/showreel/07-poster.webp",
       },
       {
-        name: "万安",
-        duration: "05:04",
-        src: "/media/08.mp4",
-        poster: "/assets/showreel/08-poster.webp",
+        name: "城垣变迁",
+        duration: "03:36",
+        src: "/media/04.mp4",
+        poster: "/assets/showreel/04-poster.webp",
       },
       {
-        name: "总规",
-        duration: "06:22",
-        src: "/media/09.mp4",
-        poster: "/assets/showreel/09-poster.webp",
+        name: "航拍截选",
+        duration: "00:06",
+        src: "/media/aerial-selection-v2.mp4",
+        poster: "/assets/showreel/aerial-selection-v2-poster.webp",
       },
       {
         name: "AI 人物",
