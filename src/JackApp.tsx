@@ -12,7 +12,6 @@ import {
   motion,
   useScroll,
   useTransform,
-  type MotionValue,
 } from "framer-motion";
 import AnimatedList from "./AnimatedList";
 import DriftWall from "./DriftWall";
@@ -640,73 +639,6 @@ function MarqueeRow({
   );
 }
 
-type AnimatedCharProps = {
-  char: string;
-  index: number;
-  total: number;
-  progress: MotionValue<number>;
-};
-
-function AnimatedChar({ char, index, total, progress }: AnimatedCharProps) {
-  const start = (index / Math.max(total - 1, 1)) * 0.85;
-  const end = Math.min(start + 0.15, 1);
-  const opacity = useTransform(progress, [start, end], [0.2, 1]);
-
-  return (
-    <span className="relative inline-block">
-      <span className="invisible">{char}</span>
-      <motion.span className="absolute inset-0" style={{ opacity }}>
-        {char}
-      </motion.span>
-    </span>
-  );
-}
-
-function AnimatedText({ text }: { text: string }) {
-  const textRef = useRef<HTMLParagraphElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: textRef,
-    offset: ["start 0.8", "end 0.2"],
-  });
-  const characters = Array.from(text.replace(/\s/g, "\u00A0"));
-  const tokens = text.match(/[A-Za-z0-9'’_-]+|\s+|./gu) ?? [];
-  let characterIndex = 0;
-
-  return (
-    <p
-      ref={textRef}
-      aria-label={text}
-      className="max-w-[560px] text-center font-medium leading-relaxed text-[#D7E2EA]"
-      style={{ fontSize: "clamp(1rem, 2vw, 1.35rem)" }}
-    >
-      <span aria-hidden="true" className="flex flex-wrap justify-center gap-y-1 drop-shadow-[0_2px_12px_rgba(0,0,0,0.92)]">
-        {tokens.map((token, tokenIndex) => {
-          const letters = Array.from(
-            /^\s+$/.test(token) ? "\u00A0".repeat(Array.from(token).length) : token,
-          );
-          return (
-            <span key={`${token}-${tokenIndex}`} className="inline-block whitespace-nowrap">
-              {letters.map((char) => {
-                const index = characterIndex;
-                characterIndex += 1;
-                return (
-                  <AnimatedChar
-                    key={`${char}-${index}`}
-                    char={char}
-                    index={index}
-                    total={characters.length}
-                    progress={scrollYProgress}
-                  />
-                );
-              })}
-            </span>
-          );
-        })}
-      </span>
-    </p>
-  );
-}
-
 function DecorativeImage({
   src,
   className,
@@ -826,10 +758,20 @@ function AboutSection() {
           </h2>
         </FadeIn>
 
-        <div className="mt-10 flex flex-col items-center gap-16 sm:mt-14 sm:gap-20 md:mt-16 md:gap-24">
-          <div className="flex flex-col items-center gap-5 sm:gap-6">
-            <AnimatedText text="2019 年入行，长期参与城市展厅、文旅宣传片、品牌影像与航拍项目。能够独立完成视频剪辑、调色、字幕、配音、音效、AE 动态效果、片头片尾和特效包装，也能在项目前期完成拍摄与无人机飞手工作。" />
-            <AnimatedText text="我相信后期不是把素材拼起来，而是找出画面与信息之间最准确的节奏。" />
+        <div className="mt-9 w-full max-w-[780px] sm:mt-12 md:mt-14">
+          <div className="rounded-[26px] border border-white/10 bg-[#0C0C0C]/68 p-5 shadow-[0_24px_80px_rgba(0,0,0,0.34)] backdrop-blur-md sm:p-7 md:rounded-[34px] md:bg-[#0C0C0C]/52 md:p-9">
+            <p className="text-left text-[0.92rem] font-light leading-[1.9] text-[#D7E2EA] sm:text-base md:text-[1.08rem]">
+              2019年入行，长期参与城市展厅、文旅宣传片、品牌影像与航拍项目。能够独立完成视频剪辑、调色、字幕、配音、音效、AE动态效果、片头片尾和特效包装，也能在项目前期完成拍摄与无人机飞手工作。
+            </p>
+            <p className="mt-5 border-t border-white/10 pt-5 text-left text-[0.82rem] font-normal leading-relaxed tracking-[0.02em] text-[#D7E2EA]/72 sm:text-[0.9rem]">
+              <span className="mr-2 font-semibold tracking-[0.12em] text-cyan-100">
+                设备信息
+              </span>
+              （索尼A7R3）和（大疆御3）
+            </p>
+            <p className="mt-6 border-l-2 border-cyan-200/55 pl-4 text-left text-[1rem] font-medium leading-[1.75] text-white sm:mt-7 sm:text-[1.08rem] md:text-[1.16rem]">
+              我相信后期不是把素材拼起来，而是找出画面与信息之间最准确的节奏。
+            </p>
           </div>
         </div>
       </div>
