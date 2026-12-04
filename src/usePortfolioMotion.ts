@@ -21,6 +21,7 @@ export function usePortfolioMotion({ rootRef }: PortfolioMotionOptions) {
     const root = rootRef.current;
     if (!root) return;
 
+    const isMobileLayout = window.matchMedia("(max-width: 767px)").matches;
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -62,7 +63,9 @@ export function usePortfolioMotion({ rootRef }: PortfolioMotionOptions) {
 
       ScrollTrigger.config({
         ignoreMobileResize: true,
-        autoRefreshEvents: "visibilitychange,DOMContentLoaded,load",
+        autoRefreshEvents: isMobileLayout
+          ? "resize,DOMContentLoaded,load"
+          : "visibilitychange,DOMContentLoaded,load",
       });
 
       const deepLink =
@@ -265,7 +268,7 @@ export function usePortfolioMotion({ rootRef }: PortfolioMotionOptions) {
         );
       }
 
-      if (window.matchMedia("(max-width: 767px)").matches) {
+      if (isMobileLayout) {
         ScrollTrigger.refresh();
         return;
       }

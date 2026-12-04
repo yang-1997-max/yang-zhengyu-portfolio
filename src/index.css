@@ -603,6 +603,52 @@ img {
   mix-blend-mode: multiply;
 }
 
+.mobile-project-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 10%, rgba(28, 65, 93, 0.2), transparent 36%),
+    #08080b;
+}
+
+.mobile-project-backdrop__grid {
+  position: absolute;
+  inset: -4% -18% auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+  opacity: 0.46;
+  transform: rotate(-5deg) scale(1.05);
+  transform-origin: 50% 30%;
+}
+
+.mobile-project-backdrop__grid img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.8rem;
+  object-fit: cover;
+  filter: saturate(0.68) brightness(0.58);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+}
+
+.mobile-project-backdrop__grid img:nth-child(2n) {
+  transform: translateY(0.8rem);
+}
+
+.mobile-project-backdrop__grid img:nth-child(3n) {
+  transform: translateY(-0.65rem);
+}
+
+.mobile-project-backdrop__wash {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(6, 0, 16, 0.38), rgba(6, 0, 16, 0.8) 54%, #08080b 100%),
+    radial-gradient(circle at 50% 38%, transparent 0%, rgba(6, 0, 16, 0.72) 88%);
+}
+
 .contact-method-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

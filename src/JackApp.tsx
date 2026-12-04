@@ -905,10 +905,14 @@ function ShowreelGallery({
   const [duration, setDuration] = useState(0);
   const [isSeeking, setIsSeeking] = useState(false);
   const [isVideoLoading, setIsVideoLoading] = useState(true);
+  const [isPlayerInView, setIsPlayerInView] = useState(false);
+  const isMobile = useMediaQuery("(max-width: 767px)");
+  const playerStageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const seekBarRef = useRef<HTMLDivElement>(null);
   const isSeekingRef = useRef(false);
   const activeVideo = videos[activeIndex];
+  const shouldLoadVideo = !isMobile || isPlayerInView;
   const playlistItems = useMemo(
     () =>
       videos.map((video, index) => ({
@@ -922,9 +926,29 @@ function ShowreelGallery({
   );
 
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
+    const stage = playerStageRef.current;
+    if (!isMobile) {
+      setIsPlayerInView(true);
+      return;
+    }
+    if (!stage) return;
 
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsPlayerInView(entry.isIntersecting),
+      {
+        rootMargin: "0px 0px 240px 0px",
+        threshold: 0.04,
+      },
+    );
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [isMobile]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !shouldLoadVideo) return;
+
+    setIsVideoLoading(true);
     video.muted = !audioEnabled;
     const startPlayback = () => {
       video.muted = !audioEnabled;
@@ -941,7 +965,7 @@ function ShowreelGallery({
       video.addEventListener("loadeddata", startPlayback, { once: true });
       return () => video.removeEventListener("loadeddata", startPlayback);
     }
-  }, [activeIndex, audioEnabled]);
+  }, [activeIndex, audioEnabled, shouldLoadVideo]);
 
   const seekVideo = (value: number, shouldPlay = true) => {
     const video = videoRef.current;
@@ -1001,50 +1025,63 @@ function ShowreelGallery({
       />
 
       <div className="order-1 md:order-2" data-media-reveal>
-        <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-black sm:rounded-[38px]">
-          <video
-            key={activeVideo.src}
-            ref={videoRef}
-            id="showreel-player"
-            src={activeVideo.src}
-            poster={activeVideo.poster}
-            controls
-            muted={!audioEnabled}
-            autoPlay
-            loop
-            playsInline
-            preload="metadata"
-            onVolumeChange={(event) => {
-              const enabled = !event.currentTarget.muted;
-              setAudioEnabled((current) =>
-                current === enabled ? current : enabled,
-              );
-            }}
-            onLoadedMetadata={(event) => {
-              setDuration(event.currentTarget.duration);
-              setCurrentTime(event.currentTarget.currentTime);
-            }}
-            onDurationChange={(event) => {
-              if (Number.isFinite(event.currentTarget.duration)) {
+        <div
+          ref={playerStageRef}
+          className="relative overflow-hidden rounded-[28px] border border-white/10 bg-black sm:rounded-[38px]"
+        >
+          {shouldLoadVideo ? (
+            <video
+              key={activeVideo.src}
+              ref={videoRef}
+              id="showreel-player"
+              src={activeVideo.src}
+              poster={activeVideo.poster}
+              controls
+              muted={!audioEnabled}
+              autoPlay
+              loop
+              playsInline
+              preload="metadata"
+              onVolumeChange={(event) => {
+                const enabled = !event.currentTarget.muted;
+                setAudioEnabled((current) =>
+                  current === enabled ? current : enabled,
+                );
+              }}
+              onLoadedMetadata={(event) => {
                 setDuration(event.currentTarget.duration);
-              }
-            }}
-            onTimeUpdate={(event) => {
-              if (!isSeekingRef.current) {
                 setCurrentTime(event.currentTarget.currentTime);
-              }
-            }}
-            onLoadedData={() => {
-              setCurrentTime(videoRef.current?.currentTime ?? 0);
-              setIsVideoLoading(false);
-            }}
-            onCanPlay={() => {
-              setIsVideoLoading(false);
-            }}
-            aria-label={`${activeVideo.name}成片节选`}
-            className="aspect-video h-full w-full bg-black object-contain"
-          />
-          {isVideoLoading ? (
+              }}
+              onDurationChange={(event) => {
+                if (Number.isFinite(event.currentTarget.duration)) {
+                  setDuration(event.currentTarget.duration);
+                }
+              }}
+              onTimeUpdate={(event) => {
+                if (!isSeekingRef.current) {
+                  setCurrentTime(event.currentTarget.currentTime);
+                }
+              }}
+              onLoadedData={() => {
+                setCurrentTime(videoRef.current?.currentTime ?? 0);
+                setIsVideoLoading(false);
+              }}
+              onCanPlay={() => {
+                setIsVideoLoading(false);
+              }}
+              aria-label={`${activeVideo.name}成片节选`}
+              className="aspect-video h-full w-full bg-black object-contain"
+            />
+          ) : (
+            <img
+              src={activeVideo.poster}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="aspect-video h-full w-full bg-black object-contain"
+            />
+          )}
+          {shouldLoadVideo && isVideoLoading ? (
             <div className="absolute inset-0 z-10 grid place-items-center overflow-hidden bg-black">
               <img
                 src={activeVideo.poster}
@@ -1233,7 +1270,29 @@ function ProjectCard({
   );
 }
 
+function MobileProjectBackdrop() {
+  return (
+    <div className="mobile-project-backdrop">
+      <div className="mobile-project-backdrop__grid">
+        {driftItems.slice(0, 8).map((item) => (
+          <img
+            key={item.title}
+            src={item.image}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+          />
+        ))}
+      </div>
+      <div className="mobile-project-backdrop__wash" />
+    </div>
+  );
+}
+
 function ProjectsSection() {
+  const isMobile = useMediaQuery("(max-width: 767px)");
+
   return (
     <section
       id="projects"
@@ -1250,25 +1309,29 @@ function ProjectsSection() {
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-t-[40px] sm:rounded-t-[50px] md:rounded-t-[60px]"
         aria-hidden="true"
       >
-        <DriftWall
-          items={driftItems}
-          columns={5}
-          tileWidth={220}
-          tileHeight={132}
-          gap={18}
-          tilt={16}
-          turn={-14}
-          perspective={1200}
-          depth={120}
-          speed={42}
-          direction="up"
-          variance={0.45}
-          parallax={0.6}
-          lift={64}
-          fade={0.32}
-          dim={0.32}
-          overlayColor="#060010"
-        />
+        {isMobile ? (
+          <MobileProjectBackdrop />
+        ) : (
+          <DriftWall
+            items={driftItems}
+            columns={5}
+            tileWidth={220}
+            tileHeight={132}
+            gap={18}
+            tilt={16}
+            turn={-14}
+            perspective={1200}
+            depth={120}
+            speed={42}
+            direction="up"
+            variance={0.45}
+            parallax={0.6}
+            lift={64}
+            fade={0.32}
+            dim={0.32}
+            overlayColor="#060010"
+          />
+        )}
       </div>
       <FadeIn
         y={20}
