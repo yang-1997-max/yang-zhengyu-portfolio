@@ -1273,18 +1273,7 @@ function ProjectCard({
 function MobileProjectBackdrop() {
   return (
     <div className="mobile-project-backdrop">
-      <div className="mobile-project-backdrop__grid">
-        {driftItems.slice(0, 12).map((item) => (
-          <img
-            key={item.title}
-            src={item.image}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-          />
-        ))}
-      </div>
+      <div className="mobile-project-backdrop__grid" />
       <div className="mobile-project-backdrop__wash" />
     </div>
   );
