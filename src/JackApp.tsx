@@ -1274,7 +1274,7 @@ function MobileProjectBackdrop() {
   return (
     <div className="mobile-project-backdrop">
       <div className="mobile-project-backdrop__grid">
-        {driftItems.slice(0, 8).map((item) => (
+        {driftItems.slice(0, 12).map((item) => (
           <img
             key={item.title}
             src={item.image}

@@ -614,7 +614,7 @@ img {
 
 .mobile-project-backdrop__grid {
   position: absolute;
-  inset: clamp(6rem, 20vw, 8.5rem) -18% auto;
+  inset: clamp(9rem, 24vw, 11rem) -18% auto;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.55rem;
