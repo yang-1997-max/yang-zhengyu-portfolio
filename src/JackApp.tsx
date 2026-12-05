@@ -85,6 +85,7 @@ type Project = {
     name: string;
     duration: string;
     src: string;
+    mobileSrc?: string;
     poster: string;
   }[];
 };
@@ -203,48 +204,56 @@ const projects: Project[] = [
         name: "飞跃张江",
         duration: "03:10",
         src: "/media/02.mp4",
+        mobileSrc: "/media/mobile/02.mp4?v=20261205-1",
         poster: "/assets/showreel/02-poster.webp",
       },
       {
         name: "鹤壁",
         duration: "06:20",
         src: "/media/03.mp4",
+        mobileSrc: "/media/mobile/03.mp4?v=20261205-1",
         poster: "/assets/showreel/03-poster.webp",
       },
       {
         name: "总规",
         duration: "06:22",
         src: "/media/09.mp4",
+        mobileSrc: "/media/mobile/09.mp4?v=20261205-1",
         poster: "/assets/showreel/09-poster.webp",
       },
       {
         name: "昌都",
         duration: "05:17",
         src: "/media/01.mp4",
+        mobileSrc: "/media/mobile/01.mp4?v=20261205-1",
         poster: "/assets/showreel/01-poster.webp",
       },
       {
         name: "万安",
         duration: "05:04",
         src: "/media/08.mp4",
+        mobileSrc: "/media/mobile/08.mp4?v=20261205-1",
         poster: "/assets/showreel/08-poster.webp",
       },
       {
         name: "凯成",
         duration: "03:26",
         src: "/media/05.mp4",
+        mobileSrc: "/media/mobile/05.mp4?v=20261205-1",
         poster: "/assets/showreel/05-poster.webp",
       },
       {
         name: "沁阳",
         duration: "04:40",
         src: "/media/07.mp4",
+        mobileSrc: "/media/mobile/07.mp4?v=20261205-1",
         poster: "/assets/showreel/07-poster.webp",
       },
       {
         name: "城垣变迁",
         duration: "03:36",
         src: "/media/04.mp4",
+        mobileSrc: "/media/mobile/04.mp4?v=20261205-1",
         poster: "/assets/showreel/04-poster.webp",
       },
       {
@@ -855,6 +864,8 @@ function ShowreelGallery({
   const seekBarRef = useRef<HTMLDivElement>(null);
   const isSeekingRef = useRef(false);
   const activeVideo = videos[activeIndex];
+  const videoSource =
+    isMobile && activeVideo.mobileSrc ? activeVideo.mobileSrc : activeVideo.src;
   const shouldLoadVideo = !isMobile || isPlayerInView;
   const playlistItems = useMemo(
     () =>
@@ -914,7 +925,7 @@ function ShowreelGallery({
       video.addEventListener("loadeddata", startPlayback, { once: true });
       return () => video.removeEventListener("loadeddata", startPlayback);
     }
-  }, [activeIndex, audioEnabled, shouldLoadVideo]);
+  }, [activeIndex, audioEnabled, shouldLoadVideo, videoSource]);
 
   const seekVideo = (value: number, shouldPlay = true) => {
     const video = videoRef.current;
@@ -985,10 +996,10 @@ function ShowreelGallery({
         >
           {shouldLoadVideo ? (
             <video
-              key={activeVideo.src}
+              key={videoSource}
               ref={videoRef}
               id="showreel-player"
-              src={activeVideo.src}
+              src={videoSource}
               poster={activeVideo.poster}
               controls
               muted={!audioEnabled}

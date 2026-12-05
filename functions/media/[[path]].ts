@@ -21,13 +21,21 @@ const videoSizes: Record<string, number> = {
   "10.mp4": 2_005_274,
   "11.mp4": 4_934_302,
   "aerial-selection-v2.mp4": 2_240_454,
+  "mobile/01.mp4": 7_731_169,
+  "mobile/02.mp4": 5_207_477,
+  "mobile/03.mp4": 6_946_051,
+  "mobile/04.mp4": 2_949_745,
+  "mobile/05.mp4": 5_855_599,
+  "mobile/07.mp4": 6_811_019,
+  "mobile/08.mp4": 6_420_931,
+  "mobile/09.mp4": 6_665_009,
 };
 
-const mediaHeaders = (source: Headers) => {
+const mediaHeaders = (source: Headers, cacheControl: string) => {
   const headers = new Headers(source);
   headers.set("Accept-Ranges", "bytes");
   headers.set("Access-Control-Allow-Origin", "*");
-  headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+  headers.set("Cache-Control", cacheControl);
   headers.set("Content-Type", "video/mp4");
   headers.set("X-Content-Type-Options", "nosniff");
   return headers;
@@ -101,11 +109,14 @@ export async function onRequest({ request, env }: FunctionContext) {
 
   const url = new URL(request.url);
   const filename = url.pathname.slice("/media/".length);
-  if (!/^[a-z0-9][a-z0-9-]*\.mp4$/i.test(filename)) {
+  if (!/^(?:mobile\/)?[a-z0-9][a-z0-9-]*\.mp4$/i.test(filename)) {
     return new Response("Not Found", { status: 404 });
   }
 
   const assetUrl = new URL(`/assets/showreel/${filename}`, url.origin);
+  const cacheControl = filename.startsWith("mobile/")
+    ? "public, max-age=604800, stale-while-revalidate=2592000"
+    : "public, max-age=0, must-revalidate";
   const range = request.headers.get("Range");
   const upstream = await env.ASSETS.fetch(
     new Request(assetUrl, {
@@ -119,7 +130,7 @@ export async function onRequest({ request, env }: FunctionContext) {
     return new Response(upstream.body, {
       status: 206,
       statusText: upstream.statusText,
-      headers: mediaHeaders(upstream.headers),
+      headers: mediaHeaders(upstream.headers, cacheControl),
     });
   }
 
@@ -130,7 +141,7 @@ export async function onRequest({ request, env }: FunctionContext) {
 
   if (selectedRange) {
     const { start, end } = selectedRange;
-    const headers = mediaHeaders(upstream.headers);
+    const headers = mediaHeaders(upstream.headers, cacheControl);
     headers.set("Content-Length", String(end - start + 1));
     headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
 
@@ -146,6 +157,6 @@ export async function onRequest({ request, env }: FunctionContext) {
 
   return new Response(upstream.body, {
     status: upstream.status,
-    headers: mediaHeaders(upstream.headers),
+    headers: mediaHeaders(upstream.headers, cacheControl),
   });
 }
