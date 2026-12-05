@@ -866,6 +866,7 @@ function ShowreelGallery({
   const videoRef = useRef<HTMLVideoElement>(null);
   const seekBarRef = useRef<HTMLDivElement>(null);
   const isSeekingRef = useRef(false);
+  const audioEnabledRef = useRef(audioEnabled);
   const activeVideo = videos[activeIndex];
   const videoSource =
     isMobile && activeVideo.mobileSrc ? activeVideo.mobileSrc : activeVideo.src;
@@ -908,13 +909,24 @@ function ShowreelGallery({
   }, [isMobile]);
 
   useEffect(() => {
+    audioEnabledRef.current = audioEnabled;
+    const video = videoRef.current;
+    if (video) {
+      video.muted = !audioEnabled;
+    }
+  }, [audioEnabled]);
+
+  useEffect(() => {
+    setIsVideoLoading(Boolean(shouldLoadVideo));
+  }, [activeIndex, shouldLoadVideo, videoSource]);
+
+  useEffect(() => {
     const video = videoRef.current;
     if (!video || !shouldLoadVideo) return;
 
-    setIsVideoLoading(true);
-    video.muted = !audioEnabled;
+    video.muted = !audioEnabledRef.current;
     const startPlayback = () => {
-      video.muted = !audioEnabled;
+      video.muted = !audioEnabledRef.current;
       void video.play().catch(() => undefined);
     };
 
@@ -928,7 +940,7 @@ function ShowreelGallery({
       video.addEventListener("loadeddata", startPlayback, { once: true });
       return () => video.removeEventListener("loadeddata", startPlayback);
     }
-  }, [activeIndex, audioEnabled, shouldLoadVideo, videoSource]);
+  }, [activeIndex, shouldLoadVideo, videoSource]);
 
   const seekVideo = (value: number, shouldPlay = true) => {
     const video = videoRef.current;
@@ -1012,6 +1024,9 @@ function ShowreelGallery({
               preload={isMobile ? "auto" : "metadata"}
               onVolumeChange={(event) => {
                 const enabled = !event.currentTarget.muted;
+                if (enabled && event.currentTarget.paused) {
+                  void event.currentTarget.play().catch(() => undefined);
+                }
                 setAudioEnabled((current) =>
                   current === enabled ? current : enabled,
                 );
