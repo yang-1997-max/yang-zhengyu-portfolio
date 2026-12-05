@@ -39,7 +39,16 @@ export default function MomentumRing({
 }: MomentumRingProps) {
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const dragStart = useRef({ x: 0, time: 0 });
+  const dragState = useRef({
+    pointerId: null as number | null,
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastTime: 0,
+    velocity: 0,
+    mode: "pending" as "pending" | "horizontal" | "vertical",
+  });
+  const dragOffsetRef = useRef(0);
   const didDrag = useRef(false);
 
   const moveTo = (nextIndex: number) => {
@@ -47,39 +56,86 @@ export default function MomentumRing({
   };
 
   const startDrag = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    dragStart.current = { x: event.clientX, time: performance.now() };
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const now = performance.now();
+    dragState.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastTime: now,
+      velocity: 0,
+      mode: "pending",
+    };
+    dragOffsetRef.current = 0;
     didDrag.current = false;
-    setIsDragging(true);
     setDragOffset(0);
   };
 
   const updateDrag = (event: PointerEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
-    const offset = event.clientX - dragStart.current.x;
-    if (Math.abs(offset) > 6) didDrag.current = true;
-    setDragOffset(offset);
+    const drag = dragState.current;
+    if (drag.pointerId !== event.pointerId) return;
+
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+
+    if (drag.mode === "pending") {
+      if (Math.abs(deltaX) < 5 && Math.abs(deltaY) < 5) return;
+      if (
+        Math.abs(deltaY) > Math.abs(deltaX) * 1.08 ||
+        Math.abs(deltaX) < 8
+      ) {
+        drag.mode = "vertical";
+        return;
+      }
+
+      drag.mode = "horizontal";
+      event.currentTarget.setPointerCapture(event.pointerId);
+      setIsDragging(true);
+    }
+
+    if (drag.mode !== "horizontal") return;
+    event.preventDefault();
+
+    const now = performance.now();
+    const elapsed = Math.max(now - drag.lastTime, 1);
+    drag.velocity = (event.clientX - drag.lastX) / elapsed;
+    drag.lastX = event.clientX;
+    drag.lastTime = now;
+    didDrag.current = true;
+
+    const dampedOffset = Math.max(-160, Math.min(160, deltaX));
+    dragOffsetRef.current = dampedOffset;
+    setDragOffset(dampedOffset);
   };
 
   const finishDrag = (event: PointerEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+    const drag = dragState.current;
+    if (drag.pointerId !== event.pointerId) return;
+
+    if (
+      drag.mode === "horizontal" &&
+      event.currentTarget.hasPointerCapture(event.pointerId)
+    ) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
 
-    const elapsed = Math.max(performance.now() - dragStart.current.time, 1);
-    const velocity = dragOffset / elapsed;
-    const projectedOffset = dragOffset + velocity * 120;
-    const stepCount = Math.min(
-      3,
-      Math.max(1, Math.round(Math.abs(projectedOffset) / 105)),
-    );
+    if (drag.mode === "horizontal") {
+      const momentumBoost = Math.max(
+        -30,
+        Math.min(30, drag.velocity * 28),
+      );
+      const projectedOffset = dragOffsetRef.current + momentumBoost;
+      const stepCount = Math.abs(projectedOffset) >= 130 ? 2 : 1;
 
-    if (Math.abs(projectedOffset) > 42) {
-      moveTo(index + (projectedOffset < 0 ? stepCount : -stepCount));
+      if (Math.abs(projectedOffset) >= 46 && stepCount > 0) {
+        moveTo(index + (projectedOffset < 0 ? stepCount : -stepCount));
+      }
     }
 
+    dragState.current.pointerId = null;
+    dragState.current.mode = "pending";
+    dragOffsetRef.current = 0;
     setIsDragging(false);
     setDragOffset(0);
   };
@@ -92,7 +148,9 @@ export default function MomentumRing({
       aria-label="视频项目圆环"
     >
       <div
-        className="momentum-ring__stage relative mx-auto w-full touch-pan-y select-none"
+        className={`momentum-ring__stage relative mx-auto w-full touch-pan-y select-none ${
+          isDragging ? "cursor-grabbing" : "cursor-grab"
+        }`}
         style={{ perspective: "900px" }}
         onPointerDown={startDrag}
         onPointerMove={updateDrag}
