@@ -1,0 +1,15 @@
+/assets/showreel/mobile/*
+  Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
+
+/assets/showreel/10.mp4
+  Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
+
+/assets/showreel/11.mp4
+  Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
+
+/assets/showreel/aerial-selection-v2.mp4
+  Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
