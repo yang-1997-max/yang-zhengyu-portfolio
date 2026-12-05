@@ -15,6 +15,7 @@ import {
 } from "framer-motion";
 import AnimatedList from "./AnimatedList";
 import DriftWall from "./DriftWall";
+import MomentumRing from "./MomentumRing";
 import type { PhotoGridItem } from "./PhotoGrid";
 import SplitText from "./SplitText";
 import { usePortfolioMotion } from "./usePortfolioMotion";
@@ -866,6 +867,12 @@ function ShowreelGallery({
       })),
     [videos],
   );
+  const selectVideo = (index: number) => {
+    setActiveIndex(index);
+    setCurrentTime(0);
+    setDuration(0);
+    setIsVideoLoading(true);
+  };
 
   useEffect(() => {
     const stage = playerStageRef.current;
@@ -952,19 +959,24 @@ function ShowreelGallery({
 
   return (
     <div className="stagger-item grid gap-3 sm:gap-4 md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[250px_minmax(0,1fr)]">
-      <AnimatedList
-        items={playlistItems}
-        selectedIndex={activeIndex}
-        onItemSelect={(_item, index) => {
-          setActiveIndex(index);
-          setCurrentTime(0);
-          setDuration(0);
-          setIsVideoLoading(true);
-        }}
-        animation="pop"
-        theme="dark"
-        className="order-2 md:order-1 md:max-h-[416px]"
-      />
+      <div className="order-2 md:order-1">
+        {isMobile ? (
+          <MomentumRing
+            items={playlistItems}
+            index={activeIndex}
+            onIndexChange={selectVideo}
+          />
+        ) : (
+          <AnimatedList
+            items={playlistItems}
+            selectedIndex={activeIndex}
+            onItemSelect={(_item, index) => selectVideo(index)}
+            animation="pop"
+            theme="dark"
+            className="md:max-h-[416px]"
+          />
+        )}
+      </div>
 
       <div className="order-1 md:order-2" data-media-reveal>
         <div

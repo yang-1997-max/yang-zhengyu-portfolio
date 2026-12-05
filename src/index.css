@@ -410,6 +410,35 @@ img {
   pointer-events: none;
 }
 
+.momentum-ring__stage {
+  height: 224px;
+  overflow: visible;
+  transform-style: preserve-3d;
+}
+
+.momentum-ring__orbit {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 330px;
+  height: 148px;
+  border: 1px solid rgba(215, 226, 234, 0.08);
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(83, 165, 184, 0.09), transparent 56%);
+  box-shadow:
+    inset 0 0 38px rgba(215, 226, 234, 0.025),
+    0 30px 60px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotateX(62deg);
+}
+
+.momentum-ring__card {
+  backface-visibility: hidden;
+  transform-origin: 50% 50%;
+  will-change: transform, filter, opacity;
+}
+
 .animated-list-scroll {
   scrollbar-width: thin;
   scrollbar-color: rgba(215, 226, 234, 0.55) rgba(255, 255, 255, 0.06);
