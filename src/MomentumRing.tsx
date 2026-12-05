@@ -140,7 +140,7 @@ export default function MomentumRing({
     setDragOffset(0);
   };
 
-  const effectiveIndex = index + dragOffset / 112;
+  const effectiveIndex = index - dragOffset / 112;
 
   return (
     <div
