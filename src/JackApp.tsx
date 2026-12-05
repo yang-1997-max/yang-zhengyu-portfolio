@@ -896,7 +896,7 @@ function ShowreelGallery({
     const observer = new IntersectionObserver(
       ([entry]) => setIsPlayerInView(entry.isIntersecting),
       {
-        rootMargin: "0px 0px 240px 0px",
+        rootMargin: "0px 0px 720px 0px",
         threshold: 0.04,
       },
     );
@@ -1006,7 +1006,7 @@ function ShowreelGallery({
               autoPlay
               loop
               playsInline
-              preload="metadata"
+              preload={isMobile ? "auto" : "metadata"}
               onVolumeChange={(event) => {
                 const enabled = !event.currentTarget.muted;
                 setAudioEnabled((current) =>
